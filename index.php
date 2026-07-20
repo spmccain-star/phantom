@@ -23,7 +23,9 @@ $_days_to_finals = max(0, (int)ceil((strtotime('2026-08-08') - $today_ts) / 8640
 $_msg_db_path = __DIR__ . '/data/messages.db';
 if (!is_dir(__DIR__ . '/data')) mkdir(__DIR__ . '/data', 0755, true);
 $_msg_db = new PDO('sqlite:' . $_msg_db_path);
-$_msg_db->exec("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, message TEXT NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
+$_msg_db->exec("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, message TEXT NOT NULL, image_path TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
+// Self-heal: older databases created before image_path existed
+try { $_msg_db->exec("ALTER TABLE messages ADD COLUMN image_path TEXT"); } catch (Throwable $e) { /* column already exists */ }
 $_ticker_msgs = $_msg_db->query("SELECT name, message FROM messages ORDER BY created_at DESC LIMIT 20")->fetchAll(PDO::FETCH_ASSOC);
 $_msg_count = (int)$_msg_db->query("SELECT COUNT(*) FROM messages")->fetchColumn();
 $_photo_count = (int)$_msg_db->query("SELECT COUNT(*) FROM messages WHERE image_path IS NOT NULL")->fetchColumn();

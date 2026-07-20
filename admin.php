@@ -6,7 +6,8 @@ $admin_password = file_exists($pass_file) ? trim(file_get_contents($pass_file)) 
 
 $db = new PDO('sqlite:' . __DIR__ . '/data/messages.db');
 $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-$db->exec("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, message TEXT NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
+$db->exec("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, message TEXT NOT NULL, image_path TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
+try { $db->exec("ALTER TABLE messages ADD COLUMN image_path TEXT"); } catch (Throwable $e) { /* column already exists */ }
 
 // Login / logout
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['password'])) {
