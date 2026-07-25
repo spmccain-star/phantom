@@ -765,13 +765,20 @@ $days_to_finals = (int)floor((strtotime('2026-08-08') - strtotime($today)) / 864
     .snapshot-next-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
     .snapshot-next svg { color: var(--text-muted); flex-shrink: 0; }
     /* Featured media */
-    .featured-card { background: var(--surface); border: 1px solid rgba(255,215,0,0.3); border-radius: var(--radius); overflow: hidden; margin-bottom: 1.25rem; box-shadow: 0 4px 20px rgba(0,0,0,0.35); }
-    .featured-head { display: flex; align-items: center; gap: 10px; padding: 0.7rem 1rem 0.65rem; }
-    .featured-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #FFD700; }
-    .featured-cap { font-size: 13px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .featured-media { width: 100%; display: block; background: #000; }
-    img.featured-media { max-height: 460px; object-fit: cover; }
-    video.featured-media { max-height: 70vh; }
+    /* Featured hero + photo grid split */
+    .feature-split { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; margin-bottom: 1.25rem; align-items: stretch; }
+    @media (max-width: 640px) { .feature-split { grid-template-columns: 1fr; } }
+    .feature-hero { position: relative; border-radius: var(--radius); overflow: hidden; background: #000; border: 1px solid rgba(255,215,0,0.35); min-height: 260px; box-shadow: 0 4px 20px rgba(0,0,0,0.35); }
+    .feature-hero > img, .feature-hero > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+    .feature-hero.is-video > video { object-fit: contain; }
+    .feature-badge { position: absolute; top: 10px; left: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #111; background: #FFD700; padding: 4px 9px; border-radius: 20px; }
+    .feature-cap { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 26px 14px 10px; font-size: 13px; font-weight: 600; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,0.8)); }
+    .feature-grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 8px; align-content: start; }
+    .fg-item { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--surface-2); cursor: pointer; }
+    .fg-item img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease; }
+    .fg-item:hover img { transform: scale(1.05); }
+    .fg-more { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem; font-size: 13px; font-weight: 600; color: var(--text-secondary); text-decoration: none; }
+    .fg-more:hover { background: var(--surface-2); color: var(--text); }
     /* Current-location locator map */
     /* Location + next-show row (map stacks beside the next-show card) */
     .latest-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.25rem; align-items: stretch; }
@@ -848,48 +855,6 @@ $days_to_finals = (int)floor((strtotime('2026-08-08') - strtotime($today)) / 864
   </div>
   <?php endif; ?>
 
-  <?php
-  // Two images from the Media gallery (assets/ stock, minus hidden) to sit
-  // alongside the Phanmail submissions in the strip.
-  $strip_gallery = [];
-  $g_skip = ['bloodline.png','bloodline.webp','mateo.jpg','favicon.png','apple-touch-icon.png','apple-touch-icon-v2.png','favicon.ico'];
-  $g_hidden = file_exists(__DIR__.'/data/gallery_hidden.json') ? (json_decode(file_get_contents(__DIR__.'/data/gallery_hidden.json'), true) ?: []) : [];
-  foreach (glob(__DIR__.'/assets/*.{jpg,jpeg,png}', GLOB_BRACE) as $gp) {
-      $gfn = basename($gp);
-      if (in_array($gfn, $g_skip) || in_array('assets/'.$gfn, $g_hidden)) continue;
-      $strip_gallery[] = '/assets/'.$gfn;
-      if (count($strip_gallery) >= 2) break;
-  }
-  ?>
-  <?php if ($latest_photos || $strip_gallery): ?>
-  <section class="latest-strip">
-    <div class="section-label">Latest photos</div>
-    <div class="strip-wrap">
-      <button class="strip-arrow strip-arrow-left" onclick="stripScroll(-1)" aria-label="Scroll left">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-      </button>
-      <div class="strip" id="photoStrip">
-        <?php foreach (array_slice($latest_photos, 0, 10) as $p): ?>
-        <div class="strip-item" onclick="location.href='/messages.php'" title="See this on the Phanmail board">
-          <img src="<?= htmlspecialchars($p['thumb']) ?>" alt="Phantom Regiment tour photo" loading="lazy" />
-          <?php if ($p['label']): ?><span class="strip-badge"><?= htmlspecialchars($p['label']) ?></span><?php endif; ?>
-          <span class="strip-time"><?= date('M j', $p['mtime']) ?></span>
-        </div>
-        <?php endforeach; ?>
-        <?php foreach ($strip_gallery as $gsrc): ?>
-        <div class="strip-item" onclick="switchTab('media', document.querySelectorAll('.tab-btn')[1])" title="Open the photo gallery">
-          <img src="<?= htmlspecialchars($gsrc) ?>" alt="Phantom Regiment gallery photo" loading="lazy" />
-          <span class="strip-badge">Gallery</span>
-        </div>
-        <?php endforeach; ?>
-      </div>
-      <button class="strip-arrow strip-arrow-right" onclick="stripScroll(1)" aria-label="Scroll right">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-      </button>
-    </div>
-  </section>
-  <?php endif; ?>
-
   <nav class="tab-bar">
     <button class="tab-btn active" onclick="switchTab('latest', this)">Latest</button>
     <button class="tab-btn" onclick="switchTab('media', this)">Media</button>
@@ -901,16 +866,49 @@ $days_to_finals = (int)floor((strtotime('2026-08-08') - strtotime($today)) / 864
     <div class="content">
       <picture><source srcset="/assets/bloodline.webp" type="image/webp"><img src="/assets/bloodline.png" alt="Bloodline — Phantom Regiment 2026" class="bloodline-banner"></picture>
 
-      <?php if ($_featured): ?>
-      <div class="featured-card">
-        <div class="featured-head">
-          <span class="featured-badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Featured</span>
-          <?php if ($_featured['caption']): ?><span class="featured-cap"><?= htmlspecialchars($_featured['caption']) ?></span><?php endif; ?>
+      <?php
+      // Photo feed for the grid beside the featured hero: Phanmail/gallery uploads + stock gallery.
+      $feed = [];
+      foreach ($latest_photos as $p) $feed[] = ['url' => $p['url'], 'thumb' => $p['thumb']];
+      $g_skip = ['bloodline.png','bloodline.webp','mateo.jpg','favicon.png','apple-touch-icon.png','apple-touch-icon-v2.png','favicon.ico'];
+      $g_hidden = file_exists(__DIR__.'/data/gallery_hidden.json') ? (json_decode(file_get_contents(__DIR__.'/data/gallery_hidden.json'), true) ?: []) : [];
+      foreach (glob(__DIR__.'/assets/*.{jpg,jpeg,png}', GLOB_BRACE) as $gp) {
+          $gfn = basename($gp);
+          if (in_array($gfn, $g_skip) || in_array('assets/'.$gfn, $g_hidden)) continue;
+          $feed[] = ['url' => '/assets/'.$gfn, 'thumb' => '/assets/'.$gfn];
+      }
+      // Hero = admin-featured media, else the newest photo.
+      $hero_url = $_featured ? $_featured['url'] : ($feed[0]['url'] ?? null);
+      // Grid = photos excluding whatever is used as the hero.
+      $grid = array_values(array_filter($feed, fn($f) => $f['url'] !== $hero_url));
+      $grid = array_slice($grid, 0, 4);
+      ?>
+      <?php if ($hero_url || $grid): ?>
+      <div class="feature-split">
+        <?php if ($hero_url): ?>
+        <div class="feature-hero<?= ($_featured && $_featured['video']) ? ' is-video' : '' ?>">
+          <span class="feature-badge">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <?= $_featured ? 'Featured' : 'Latest' ?>
+          </span>
+          <?php if ($_featured && $_featured['video']): ?>
+          <video src="<?= htmlspecialchars($hero_url) ?>" controls playsinline preload="metadata"></video>
+          <?php else: ?>
+          <img src="<?= htmlspecialchars($hero_url) ?>" alt="<?= $_featured ? 'Featured — Matéo' : 'Latest photo' ?>" data-full="<?= htmlspecialchars($hero_url) ?>" onclick="openLightbox(this.parentNode)" style="cursor:zoom-in;" />
+          <?php endif; ?>
+          <?php if ($_featured && $_featured['caption']): ?><span class="feature-cap"><?= htmlspecialchars($_featured['caption']) ?></span><?php endif; ?>
         </div>
-        <?php if ($_featured['video']): ?>
-        <video class="featured-media" src="<?= htmlspecialchars($_featured['url']) ?>" controls playsinline preload="metadata"></video>
-        <?php else: ?>
-        <img class="featured-media" src="<?= htmlspecialchars($_featured['url']) ?>" alt="Featured — Matéo" loading="lazy" />
+        <?php endif; ?>
+
+        <?php if ($grid): ?>
+        <div class="feature-grid">
+          <?php foreach ($grid as $f): ?>
+          <div class="fg-item" onclick="openLightbox(this)">
+            <img src="<?= htmlspecialchars($f['thumb']) ?>" data-full="<?= htmlspecialchars($f['url']) ?>" alt="Phantom Regiment photo" loading="lazy" />
+          </div>
+          <?php endforeach; ?>
+          <a class="fg-more" href="javascript:switchTab('media', document.querySelectorAll('.tab-btn')[1])">All photos &rsaquo;</a>
+        </div>
         <?php endif; ?>
       </div>
       <?php endif; ?>
@@ -1826,7 +1824,7 @@ $days_to_finals = (int)floor((strtotime('2026-08-08') - strtotime($today)) / 864
     var lbVid = document.getElementById('lightbox-video');
     if (lbVid) { lbVid.pause(); lbVid.removeAttribute('src'); lbVid.style.display = 'none'; }
     lbImg.style.display = '';
-    lbImg.src = img.src;
+    lbImg.src = img.getAttribute('data-full') || img.src;
     lbImg.alt = img.alt;
     document.getElementById('lightbox').classList.add('open');
     document.body.style.overflow = 'hidden';
