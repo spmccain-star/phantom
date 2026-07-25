@@ -604,6 +604,13 @@ $days_to_finals = (int)floor((strtotime('2026-08-08') - strtotime($today)) / 864
     .ig-follow-btn { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.5rem; color: var(--text); text-decoration: none; font-size: 15px; font-weight: 500; transition: border-color 0.15s, background 0.15s; }
     .ig-follow-btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
     .ig-follow-btn .link-arrow { margin-left: auto; color: var(--text-muted); }
+    .social-link { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.1rem; color: var(--text); text-decoration: none; transition: border-color 0.15s, background 0.15s; min-height: 64px; }
+    .social-link:hover { border-color: var(--border-strong); background: var(--surface-2); }
+    .social-link-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; }
+    .social-link-body { flex: 1; min-width: 0; }
+    .social-link-plat { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+    .social-link-title { font-size: 14px; font-weight: 600; color: var(--text); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .social-link .link-arrow { margin-left: auto; color: var(--text-muted); flex-shrink: 0; }
 
     .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 2rem; }
     .gallery-item { border-radius: 8px; overflow: hidden; aspect-ratio: 1 / 1; background: var(--surface-2); cursor: pointer; position: relative; }
@@ -1184,30 +1191,49 @@ $days_to_finals = (int)floor((strtotime('2026-08-08') - strtotime($today)) / 864
         <video id="lightbox-video" controls playsinline style="display:none;max-width:100%;max-height:90vh;border-radius:8px;"></video>
       </div>
       <div class="section-label" style="margin-top:1.75rem;">Videos &amp; Social</div>
+      <?php
+        $_links_file = __DIR__ . '/data/links.json';
+        $_links = file_exists($_links_file) ? (json_decode(file_get_contents($_links_file), true) ?: []) : [];
+        // Platform icon (SVG) + brand color for social link cards
+        $_plat = [
+          'instagram' => ['#E1306C', '<rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>'],
+          'tiktok'    => ['#000000', '<path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/>'],
+          'x'         => ['#111111', '<path d="M4 4l16 16M20 4L4 20"/>'],
+          'facebook'  => ['#1877F2', '<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>'],
+          'link'      => ['#7A7A85', '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'],
+        ];
+        $_plat_name = ['youtube'=>'YouTube','instagram'=>'Instagram','tiktok'=>'TikTok','x'=>'X','facebook'=>'Facebook','link'=>'Link'];
+      ?>
       <div class="social-section">
-        <div class="video-wrap">
-          <iframe src="https://www.youtube.com/embed/lrOzW2I4r3U" title="Phantom Regiment 2026" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-        </div>
-        <div class="video-wrap">
-          <iframe src="https://www.youtube.com/embed/sIMSeloDV3k" title="Phantom Regiment 2026" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-        </div>
-        <div class="video-wrap">
-          <iframe src="https://www.youtube.com/embed/rwodYLaTWc4" title="Phantom Regiment 2026" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-        </div>
-        <div class="reel-wrap">
-        <blockquote
-          class="instagram-media"
-          data-instgrm-permalink="https://www.instagram.com/reel/DaIBv_ABv5a/"
-          data-instgrm-version="14"
-          style="background:#FFF;border:0;border-radius:3px;box-shadow:0 0 1px 0 rgba(0,0,0,.5),0 1px 10px 0 rgba(0,0,0,.15);margin:0;max-width:100%;min-width:326px;padding:0;width:calc(100% - 2px);">
-          <div style="padding:16px;">
-            <a href="https://www.instagram.com/reel/DaIBv_ABv5a/" target="_blank" rel="noopener"
-               style="color:#c9c8cd;font-family:Arial,sans-serif;font-size:14px;line-height:17px;text-decoration:none;">
-              View this reel on Instagram
-            </a>
+        <?php if ($_links): ?>
+          <?php foreach ($_links as $ln):
+            $plat = $ln['platform'] ?? 'link';
+            if ($plat === 'youtube' && !empty($ln['yt_id'])): ?>
+          <div class="video-wrap">
+            <iframe src="https://www.youtube.com/embed/<?= htmlspecialchars($ln['yt_id']) ?>" title="<?= htmlspecialchars($ln['title'] ?: 'Phantom Regiment video') ?>" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
           </div>
-        </blockquote>
-      </div>
+          <?php else:
+            $pi = $_plat[$plat] ?? $_plat['link']; ?>
+          <a class="social-link" href="<?= htmlspecialchars($ln['url']) ?>" target="_blank" rel="noopener">
+            <span class="social-link-icon" style="background:<?= $pi[0] ?>"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><?= $pi[1] ?></svg></span>
+            <span class="social-link-body">
+              <span class="social-link-plat"><?= htmlspecialchars($_plat_name[$plat] ?? 'Link') ?></span>
+              <span class="social-link-title"><?= htmlspecialchars($ln['title'] ?: 'View post') ?></span>
+            </span>
+            <svg class="link-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          </a>
+          <?php endif; endforeach; ?>
+        <?php else: ?>
+        <div class="video-wrap">
+          <iframe src="https://www.youtube.com/embed/lrOzW2I4r3U" title="Phantom Regiment 2026" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+        </div>
+        <div class="video-wrap">
+          <iframe src="https://www.youtube.com/embed/sIMSeloDV3k" title="Phantom Regiment 2026" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+        </div>
+        <div class="video-wrap">
+          <iframe src="https://www.youtube.com/embed/rwodYLaTWc4" title="Phantom Regiment 2026" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+        </div>
+        <?php endif; ?>
         <a class="ig-follow-btn" href="https://www.instagram.com/thephantomregiment/" target="_blank" rel="noopener">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
         Follow @thephantomregiment on Instagram

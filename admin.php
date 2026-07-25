@@ -223,6 +223,49 @@ if (!empty($_SESSION['phantom_admin']) && $_SERVER['REQUEST_METHOD'] === 'POST' 
     exit;
 }
 
+// ── Videos & Social links (YouTube + social posts shown on the Media tab) ──────
+$links_file  = __DIR__ . '/data/links.json';
+$read_links  = fn() => file_exists($links_file) ? (json_decode(file_get_contents($links_file), true) ?: []) : [];
+$write_links = function(array $l) use ($links_file) { file_put_contents($links_file, json_encode(array_values($l), JSON_PRETTY_PRINT)); };
+
+function classify_link(string $url): array {
+    $u = trim($url);
+    if (preg_match('~(?:youtube\.com/(?:watch\?[^\s]*\bv=|shorts/|embed/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})~i', $u, $m)) {
+        return ['platform' => 'youtube', 'yt_id' => $m[1]];
+    }
+    if (stripos($u, 'instagram.com') !== false)                      return ['platform' => 'instagram', 'yt_id' => null];
+    if (stripos($u, 'tiktok.com') !== false)                         return ['platform' => 'tiktok',    'yt_id' => null];
+    if (preg_match('~(?:twitter\.com|x\.com)~i', $u))                return ['platform' => 'x',         'yt_id' => null];
+    if (stripos($u, 'facebook.com') !== false || stripos($u,'fb.watch')!==false) return ['platform' => 'facebook', 'yt_id' => null];
+    return ['platform' => 'link', 'yt_id' => null];
+}
+
+// Add a link
+if (!empty($_SESSION['phantom_admin']) && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['link_add'])) {
+    $url = trim($_POST['link_url'] ?? '');
+    if ($url && preg_match('~^https?://~i', $url)) {
+        $c = classify_link($url);
+        $links = $read_links();
+        array_unshift($links, [
+            'url'      => $url,
+            'title'    => trim($_POST['link_title'] ?? ''),
+            'platform' => $c['platform'],
+            'yt_id'    => $c['yt_id'],
+        ]);
+        $write_links($links);
+        header('Location: /admin.php?links=added#links'); exit;
+    }
+    header('Location: /admin.php?links=bad#links'); exit;
+}
+
+// Remove a link
+if (!empty($_SESSION['phantom_admin']) && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['link_remove'])) {
+    $idx = (int)$_POST['link_remove'];
+    $links = $read_links();
+    if (isset($links[$idx])) { array_splice($links, $idx, 1); $write_links($links); }
+    header('Location: /admin.php?links=removed#links'); exit;
+}
+
 $messages = !empty($_SESSION['phantom_admin'])
     ? $db->query("SELECT * FROM messages ORDER BY created_at DESC")->fetchAll(PDO::FETCH_ASSOC)
     : [];
@@ -526,6 +569,53 @@ $messages = !empty($_SESSION['phantom_admin'])
       </form>
       <?php endforeach; ?>
     </div>
+    <?php endif; ?>
+  </div>
+
+  <!-- Videos & Social Links -->
+  <?php
+    $links = $read_links();
+    $plat_label = ['youtube'=>'YouTube','instagram'=>'Instagram','tiktok'=>'TikTok','x'=>'X','facebook'=>'Facebook','link'=>'Link'];
+    $l_notice = '';
+    if (isset($_GET['links'])) {
+        if ($_GET['links']==='added')   $l_notice = 'Link added — check the Media tab.';
+        elseif ($_GET['links']==='removed') $l_notice = 'Link removed.';
+        elseif ($_GET['links']==='bad')  $l_notice = 'That did not look like a valid URL (must start with http).';
+    }
+  ?>
+  <div class="msg-card" id="links" style="margin-bottom:1.5rem;">
+    <div class="msg-name" style="margin-bottom:0.5rem;">Videos &amp; Social Links</div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:0.9rem;line-height:1.5;">Paste a YouTube link (it embeds as a player) or any Instagram / TikTok / X / Facebook post link (shows as a tappable card). Newest appears first on the Media tab.</p>
+    <?php if ($l_notice): ?>
+    <div style="font-size:13px;color:#7DD9A2;background:rgba(125,217,162,0.12);padding:8px 12px;border-radius:8px;margin-bottom:0.9rem;"><?= htmlspecialchars($l_notice) ?></div>
+    <?php endif; ?>
+
+    <form method="POST" style="margin-bottom:1.1rem;">
+      <input type="url" name="link_url" placeholder="https://www.youtube.com/watch?v=…  or  instagram.com/p/…" required
+             style="display:block;width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px;padding:10px 12px;outline:none;margin-bottom:8px;">
+      <input type="text" name="link_title" placeholder="Optional title / caption"
+             style="display:block;width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px;padding:10px 12px;outline:none;margin-bottom:8px;">
+      <button class="btn-sm btn-save" type="submit" name="link_add" value="1">Add link</button>
+    </form>
+
+    <?php if ($links): ?>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <?php foreach ($links as $i => $ln): ?>
+      <div style="display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;">
+        <span style="font-size:10px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:<?= ($ln['platform']??'')==='youtube'?'#FF4444':'var(--text-muted)' ?>;flex-shrink:0;width:64px;"><?= htmlspecialchars($plat_label[$ln['platform']??'link'] ?? 'Link') ?></span>
+        <div style="flex:1;min-width:0;">
+          <?php if (!empty($ln['title'])): ?><div style="font-size:13px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><?= htmlspecialchars($ln['title']) ?></div><?php endif; ?>
+          <div style="font-size:11px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><?= htmlspecialchars($ln['url']) ?></div>
+        </div>
+        <form method="POST" onsubmit="return confirm('Remove this link?');" style="flex-shrink:0;">
+          <input type="hidden" name="link_remove" value="<?= $i ?>">
+          <button type="submit" class="btn-sm btn-delete">Remove</button>
+        </form>
+      </div>
+      <?php endforeach; ?>
+    </div>
+    <?php else: ?>
+    <p style="font-size:12px;color:var(--text-muted);">No links yet — the Media tab shows the default Phantom Regiment videos until you add some.</p>
     <?php endif; ?>
   </div>
 
